@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bean &amp; Go · Терминал Д1 · Склад и Сервис v2.1</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="./config.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      /* Old Money Mid-Tone Palette: Warm Travertine Stone + British Racing Green + Antique Brass */
+      --bg-canvas: #DAD3C6;
+      --bg-surface: #EAE4D8;
+      --bg-surface-2: #E1DACB;
+      --bg-elevated: #F1ECE2;
+      --bg-chrome: #1B3328;
+      --bg-chrome-2: #244033;
+      --border-hairline: #C2B8A5;
+      --border-strong: #A69A84;
+      --ink-primary: #1E1C18;
+      --ink-secondary: #4E483E;
+      --ink-muted: #70685B;
+      --ink-on-chrome: #F2EDE2;
+      --brass: #A68344;
+      --brass-soft: #DFD2B8;
+      --forest: #1E4A35;
+      --forest-soft: #D3E0D7;
+      --ochre: #8C5B14;
+      --ochre-soft: #EAE0C7;
+      --oxblood: #882929;
+      --oxblood-soft: #E9D3D1;
+      --slate: #274857;
+      --slate-soft: #D3DFE3;
+      --shadow-card: 0 2px 6px rgba(30, 28, 24, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      --shadow-dock: 0 -4px 16px rgba(27, 51, 40, 0.14);
+    }
+
+    html[data-tone="dusk"] {
+      /* Muted Olive-Slate Mid-Dark for night/car field work (not pitch black) */
+      --bg-canvas: #282D2A;
+      --bg-surface: #333935;
+      --bg-surface-2: #2D332F;
+      --bg-elevated: #3B423D;
+      --bg-chrome: #182720;
+      --bg-chrome-2: #21342B;
+      --border-hairline: #49524C;
+      --border-strong: #606B63;
+      --ink-primary: #EDE8DC;
+      --ink-secondary: #C7C0B2;
+      --ink-muted: #9C9688;
+      --ink-on-chrome: #F2EDE2;
+      --brass: #C8A563;
+      --brass-soft: #473E2D;
+      --forest: #67B28B;
+      --forest-soft: #263D31;
+      --ochre: #DFAA56;
+      --ochre-soft: #453A26;
+      --oxblood: #E07A7A;
+      --oxblood-soft: #4A2B2B;
+      --slate: #7FB2C4;
+      --slate-soft: #263A42;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --shadow-dock: 0 -4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-serif-om {
+      font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+      letter-spacing: 0.01em;
+    }
+    .font-mono-om {
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .om-chrome {
+      background: linear-gradient(180deg, var(--bg-chrome) 0%, var(--bg-chrome-2) 100%);
+      color: var(--ink-on-chrome);
+      border-bottom: 2px solid var(--brass);
+    }
+
+    .om-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .om-card-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .om-inset {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+    }
+
+    .om-badge-forest { background: var(--forest-soft); color: var(--forest); border: 1px solid currentColor; }
+    .om-badge-ochre { background: var(--ochre-soft); color: var(--ochre); border: 1px solid currentColor; }
+    .om-badge-oxblood { background: var(--oxblood-soft); color: var(--oxblood); border: 1px solid currentColor; }
+    .om-badge-slate { background: var(--slate-soft); color: var(--slate); border: 1px solid currentColor; }
+    .om-badge-brass { background: var(--brass-soft); color: var(--brass); border: 1px solid currentColor; }
+
+    /* Field Ergonomics: Large Tactile Touch Targets (>= 48px) */
+    .btn-field-primary {
+      min-height: 52px;
+      background: linear-gradient(180deg, #1E3B2E 0%, #152B21 100%);
+      color: #F4EFE4;
+      border: 1px solid var(--brass);
+      border-radius: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 6px rgba(21, 43, 33, 0.25);
+      transition: transform 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-field-primary:active { transform: scale(0.985); filter: brightness(1.08); }
+
+    .btn-field-brass {
+      min-height: 50px;
+      background: linear-gradient(180deg, #B28E4C 0%, #927136 100%);
+      color: #FFFDF8;
+      border: 1px solid #7A5C28;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 5px rgba(122, 92, 40, 0.25);
+      transition: transform 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-field-brass:active { transform: scale(0.985); }
+
+    .btn-field-secondary {
+      min-height: 48px;
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-field-secondary:active { transform: scale(0.985); }
+
+    .btn-field-danger {
+      min-height: 48px;
+      background-color: var(--oxblood-soft);
+      color: var(--oxblood);
+      border: 1px solid var(--oxblood);
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-field-danger:active { transform: scale(0.985); }
+
+    .stepper-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background-color: var(--bg-elevated);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 22px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .stepper-btn:active {
+      background-color: var(--bg-chrome);
+      color: var(--ink-on-chrome);
+      border-color: var(--brass);
+    }
+
+    .om-input {
+      background-color: var(--bg-elevated);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-primary);
+      border-radius: 10px;
+      min-height: 48px;
+      padding: 0 14px;
+      font-size: 16px;
+      width: 100%;
+      outline: none;
+    }
+    .om-input:focus {
+      border-color: var(--brass);
+      box-shadow: 0 0 0 3px rgba(166, 131, 68, 0.22);
+    }
+
+    .om-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background-color: var(--bg-chrome);
+      border-top: 2px solid var(--brass);
+      box-shadow: var(--shadow-dock);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .dock-tab {
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: rgba(242, 237, 226, 0.68);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-top: 3px solid transparent;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      background: transparent;
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      width: 100%;
+    }
+    .dock-tab.active {
+      color: #F6E5C0;
+      background: rgba(181, 148, 91, 0.14);
+      border-top-color: var(--brass);
+    }
+
+    .hopper-track {
+      height: 8px;
+      border-radius: 999px;
+      background-color: var(--border-hairline);
+      overflow: hidden;
+    }
+    .hopper-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .check-tile {
+      min-height: 54px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .check-tile.checked {
+      background-color: var(--forest-soft);
+      border-color: var(--forest);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(20, 24, 21, 0.68);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+
+    .toast-box {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      max-width: 92vw;
+      width: 420px;
+      background: var(--bg-chrome);
+      color: var(--ink-on-chrome);
+      border: 1.5px solid var(--brass);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      display: none;
+    }
+    .toast-box.show { display: flex; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="toast-box items-center gap-3" role="status" aria-live="polite">
+    <i data-lucide="shield-check" class="w-5 h-5 shrink-0" style="color: var(--brass);"></i>
+    <div id="toastText" class="text-sm font-medium leading-snug"></div>
+  </div>
+
+  <!-- Fail-Closed CONFIG_ERROR Overlay (0 DEMO_MODE in PROD) -->
+  <div id="configErrorOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-5" style="background: rgba(17, 25, 21, 0.96); backdrop-filter: blur(8px);">
+    <div class="max-w-md w-full rounded-xl p-6 border" style="background: #222B26; border-color: #A68344; color: #F5F2EC;">
+      <div class="font-mono-om text-xs uppercase tracking-widest mb-1" style="color: #E2BE78;">FAIL-CLOSED · CONFIG_ERROR</div>
+      <h2 class="font-serif-om text-2xl font-bold mb-2">Терминал заблокирован</h2>
+      <p id="configErrorReason" class="text-sm opacity-90 leading-relaxed mb-5">
+        Запуск вне Telegram WebApp или отсутствует конфигурация PROD Edge Proxy. Режим DEMO_MODE отключён в продакшне.
+      </p>
+      <button type="button" id="btnCloseConfigErr" class="btn-field-secondary w-full text-sm">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- 403 USER_REVOKED Lockout Overlay -->
+  <div id="revokedOverlay" class="fixed inset-0 z-90 hidden flex-col items-center justify-center p-6 text-center" style="background: var(--bg-chrome); color: var(--ink-on-chrome); z-index: 95;">
+    <div class="max-w-md w-full p-6 rounded-2xl border-2" style="background: #241919; border-color: #C45A5A;">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center" style="background: rgba(196,90,90,0.2); border: 1px solid #C45A5A;">
+        <i data-lucide="shield-off" class="w-7 h-7" style="color: #E88B8B;"></i>
+      </div>
+      <div class="font-mono-om text-xs uppercase tracking-widest mb-1" style="color: #E88B8B;">HTTP 403 · USER_REVOKED</div>
+      <h2 class="font-serif-om text-2xl font-bold mb-2">Доступ к терминалу отозван</h2>
+      <p class="text-sm opacity-85 mb-5">
+        Сработал аварийный протокол: локальная очередь IndexedDB, кеш фото и сессия устройства полностью очищены.
+      </p>
+      <div class="font-mono-om text-xs p-3 rounded-lg mb-5 text-left" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12);">
+        outbox_wiped: true<br />
+        local_storage_wiped: true<br />
+        telegram_topic: #2254 (уведомление отправлено)
+      </div>
+      <button type="button" id="btnRestoreDemo" class="btn-field-brass w-full text-sm">
+        Восстановить демо-сессию терминала
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Sticky Command Bar -->
+  <header class="om-chrome sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border" style="background: rgba(181,148,91,0.16); border-color: var(--brass);">
+          <span class="font-serif-om font-bold text-base" style="color: #F1D9A8;">B&amp;G</span>
+        </div>
+        <div class="min-w-0">
+          <div class="font-serif-om text-base sm:text-lg font-bold leading-tight truncate tracking-wide">
+            Bean &amp; Go <span class="font-sans text-xs font-semibold uppercase tracking-widest opacity-75 ml-1">Д1</span>
+          </div>
+          <div class="text-[11px] opacity-80 truncate font-mono-om">
+            Склад &amp; Сервис · Одесса · v2.1
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Network / Outbox Pill -->
+        <button type="button" id="btnNetToggle" class="px-2.5 py-1.5 rounded-lg text-xs font-mono-om font-semibold flex items-center gap-1.5 border cursor-pointer" style="background: rgba(255,255,255,0.08); border-color: rgba(242,237,226,0.28); color: #F2EDE2;" title="Переключить режим Сеть / Офлайн">
+          <span id="netDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="netLabel">ONLINE</span>
+          <span id="outboxBadge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-bold" style="background: var(--brass); color: #1B2820;">0</span>
+        </button>
+
+        <!-- Role Selector -->
+        <select id="roleSelect" style="background:#243E32;color:#F5F2EC;" aria-label="Роль в терминале" class="px-2 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer" style="background: rgba(255,255,255,0.1); border-color: rgba(181,148,91,0.65); color: #F4EFE4;">
+          <option value="operator" style="color:#1E1C18;">Оператор</option>
+          <option value="tech" style="color:#1E1C18;">Техник</option>
+          <option value="owner" style="color:#1E1C18;">Руководитель</option>
+        </select>
+
+        <!-- Tone Switcher (Stone vs Dusk) -->
+        <button type="button" id="btnToneToggle" class="w-9 h-9 rounded-lg flex items-center justify-center border cursor-pointer" style="background: rgba(255,255,255,0.08); border-color: rgba(242,237,226,0.25); color: #F1D9A8;" title="Сменить тон: Камень / Сумерки">
+          <i id="toneIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Responsive Container -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-3 space-y-3.5">
+
+    <!-- Global Winter DTEK Boiler Drain Strip (Field Safety Critical) -->
+    <section id="winterDrainStrip" class="om-card p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="border-left: 5px solid var(--oxblood); background-color: var(--oxblood-soft);">
+      <div class="flex items-start sm:items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: var(--oxblood); color: #FFF8F6;">
+          <i data-lucide="snowflake" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono-om text-xs font-bold uppercase tracking-wider" style="color: var(--oxblood);">ДТЭК · Зимний слив бойлера ≤ 24ч</span>
+            <span class="font-mono-om text-xs font-bold px-2 py-0.5 rounded" style="background: var(--oxblood); color: #FFF;">NP77 · 14ч 20м</span>
+          </div>
+          <p class="text-xs sm:text-sm mt-0.5" style="color: var(--ink-primary);">
+            Обесточивание на NP77 (Saeco 7G). При простое &gt; 18ч обязателен зимний слив бойлера, алерт #2254.
+          </p>
+        </div>
+      </div>
+      <button type="button" id="btnConfirmDrain" class="btn-field-danger px-4 text-xs sm:text-sm whitespace-nowrap shrink-0">
+        Слив подтверждён
+      </button>
+    </section>
+
+    <!-- Executive KPI Strip (Old Money Heritage Ledger Style) -->
+    <section class="grid grid-cols-3 gap-2 sm:gap-3">
+      <div class="om-card p-2.5 sm:p-3.5">
+        <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">
+          <span>Supply HP</span>
+          <span class="font-mono-om" style="color: var(--brass);">★ 4.9</span>
+        </div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpiSupplyHp" class="font-serif-om text-2xl sm:text-3xl font-bold">94</span>
+          <span class="text-xs font-mono-om" style="color: var(--ink-muted);">/100</span>
+        </div>
+        <div class="hopper-track mt-2">
+          <div id="kpiSupplyBar" class="hopper-fill" style="width: 94%; background: var(--forest);"></div>
+        </div>
+      </div>
+
+      <div class="om-card p-2.5 sm:p-3.5">
+        <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">
+          <span>Парк КМ</span>
+          <span class="font-mono-om" style="color: var(--forest);">3/3</span>
+        </div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="kpiFleetHp" class="font-serif-om text-2xl sm:text-3xl font-bold">89</span>
+          <span class="text-xs font-mono-om" style="color: var(--ink-muted);">/100</span>
+        </div>
+        <div class="hopper-track mt-2">
+          <div class="hopper-fill" style="width: 89%; background: var(--brass);"></div>
+        </div>
+      </div>
+
+      <div class="om-card p-2.5 sm:p-3.5">
+        <div class="flex items-center justify-between text-[11px] uppercase tracking-wider font-semibold" style="color: var(--ink-muted);">
+          <span>Дрейф</span>
+          <span class="font-mono-om" style="color: var(--forest);">N≥300</span>
+        </div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span class="font-serif-om text-2xl sm:text-3xl font-bold">1.4%</span>
+          <span class="text-[11px] font-mono-om hidden sm:inline" style="color: var(--forest);">ОК</span>
+        </div>
+        <div class="hopper-track mt-2">
+          <div class="hopper-fill" style="width: 18%; background: var(--forest);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: ПУЛЬТ (FIELD COMMAND CENTER)                       -->
+    <!-- ========================================================= -->
+    <section id="tabPult" class="space-y-3.5">
+      <!-- Quick Tactile Field Actions (2x2 Grid, Giant Touch Targets) -->
+      <div class="om-card p-3.5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-serif-om text-lg font-bold">Полевые операции</h2>
+          <span class="text-xs font-mono-om px-2 py-0.5 rounded om-badge-brass">Ledger v3 · 0 IMPORTRANGE</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button type="button" id="qaStartVisit" class="btn-field-primary px-3 py-3 flex flex-col items-start justify-between text-left min-h-[76px]">
+            <i data-lucide="coffee" class="w-5 h-5 mb-1.5" style="color: #E8CA8C;"></i>
+            <div>
+              <div class="text-sm font-bold leading-tight">Визит на точку</div>
+              <div class="text-[11px] opacity-75 font-mono-om">Tiered UX · 38–58с</div>
+            </div>
+          </button>
+
+          <button type="button" id="qaIntake" class="btn-field-secondary px-3 py-3 flex flex-col items-start justify-between text-left min-h-[76px]">
+            <i data-lucide="package-plus" class="w-5 h-5 mb-1.5" style="color: var(--forest);"></i>
+            <div>
+              <div class="text-sm font-bold leading-tight">Приход склада</div>
+              <div class="text-[11px] font-mono-om" style="color: var(--ink-muted);">авто-ДОК-PASS</div>
+            </div>
+          </button>
+
+          <button type="button" id="qaZip" class="btn-field-secondary px-3 py-3 flex flex-col items-start justify-between text-left min-h-[76px]">
+            <i data-lucide="wrench" class="w-5 h-5 mb-1.5" style="color: var(--brass);"></i>
+            <div>
+              <div class="text-sm font-bold leading-tight">ЗИП / Ремонт</div>
+              <div class="text-[11px] font-mono-om" style="color: var(--ink-muted);">27 SKU · Слой А</div>
+            </div>
+          </button>
+
+          <button type="button" id="qaRefund" class="btn-field-secondary px-3 py-3 flex flex-col items-start justify-between text-left min-h-[76px]">
+            <i data-lucide="receipt" class="w-5 h-5 mb-1.5" style="color: var(--oxblood);"></i>
+            <div>
+              <div class="text-sm font-bold leading-tight">Возврат ФКЧ-2</div>
+              <div class="text-[11px] font-mono-om" style="color: var(--ink-muted);">0 P2P · IBAN</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Route Cards (Odessa Points) -->
+      <div class="om-card p-3.5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-serif-om text-lg font-bold">Маршрут дня · Одесса</h2>
+            <p class="text-xs" style="color: var(--ink-muted);">Нажмите на точку для мгновенного старта обслуживания</p>
+          </div>
+          <span class="font-mono-om text-xs font-semibold px-2.5 py-1 rounded om-badge-forest">3 активных</span>
+        </div>
+        <div id="routeCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Offline Outbox FIFO Queue + Recent Field Log -->
+      <div class="om-card p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="database" class="w-4 h-4" style="color: var(--brass);"></i>
+            <h2 class="font-serif-om text-lg font-bold">Очередь синхронизации &amp; Лента</h2>
+          </div>
+          <button type="button" id="btnSyncOutbox" class="btn-field-brass px-3.5 text-xs min-h-[38px] hidden">
+            Синхронизировать очередь (<span id="syncCountLabel">0</span>)
+          </button>
+        </div>
+        <div id="activityFeed" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ВИЗИТ (FIELD VISIT TERMINAL — TIERED UX 38–58 СЕК) -->
+    <!-- ========================================================= -->
+    <section id="tabVisit" class="hidden space-y-3.5">
+      <!-- Point Picker + Live Timer Header -->
+      <div class="om-card p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <div class="text-[11px] font-mono-om uppercase tracking-wider" style="color: var(--ink-muted);">Полевой мастер обслуживания</div>
+            <h2 class="font-serif-om text-xl font-bold">Визит на точку</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="px-3 py-1.5 rounded-lg font-mono-om text-sm font-bold flex items-center gap-1.5 om-inset">
+              <i data-lucide="timer" class="w-4 h-4" style="color: var(--brass);"></i>
+              <span id="visitTimerDisplay">00:00</span>
+            </div>
+            <span id="visitSlaBadge" class="text-xs font-mono-om font-bold px-2.5 py-1.5 rounded-lg om-badge-forest">SLA ≤ 60с</span>
+          </div>
+        </div>
+
+        <!-- Point Selector Buttons (Thumb Friendly) -->
+        <div id="visitPointButtons" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Hardware & Entity Bucket Bar -->
+        <div id="visitPointMeta" class="mt-3 p-2.5 rounded-lg om-inset flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+      </div>
+
+      <!-- Step 1: Odometer Zero-Shift (42-52) -->
+      <div class="om-card p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full font-mono-om text-xs font-bold flex items-center justify-center" style="background: var(--bg-chrome); color: #F1D9A8;">1</span>
+            <h3 class="font-serif-om text-base font-bold">Одометр КМ (Zero-Shift 42–52)</h3>
+          </div>
+          <span id="prevOdometerLabel" class="font-mono-om text-xs font-semibold" style="color: var(--ink-muted);">Пред: 14280</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <div class="sm:col-span-6">
+            <input type="number" id="odometerInput" inputmode="numeric" class="om-input font-mono-om text-xl font-bold" placeholder="Текущий счётчик" />
+          </div>
+          <div class="sm:col-span-6 flex items-center gap-2">
+            <button type="button" id="btnOdoPlus25" class="btn-field-secondary flex-1 text-xs font-mono-om">+25</button>
+            <button type="button" id="btnOdoPlus50" class="btn-field-secondary flex-1 text-xs font-mono-om">+50</button>
+            <button type="button" id="btnOdoPlus100" class="btn-field-secondary flex-1 text-xs font-mono-om">+100</button>
+          </div>
+        </div>
+        <div id="odometerDeltaInfo" class="text-xs font-mono-om px-3 py-2 rounded-lg om-inset flex items-center justify-between"></div>
+      </div>
+
+      <!-- Step 2: Tiered UX Loadout (1-Tap + Giant -1/+1 Steppers) -->
+      <div class="om-card p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full font-mono-om text-xs font-bold flex items-center justify-center" style="background: var(--bg-chrome); color: #F1D9A8;">2</span>
+            <h3 class="font-serif-om text-base font-bold">Догрузка сырья (Tiered UX)</h3>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-mono-om" style="color: var(--ink-muted);">Bucket:</span>
+            <button type="button" id="btnBucketFop" class="px-2.5 py-1 rounded text-xs font-mono-om font-bold cursor-pointer om-badge-forest">ФОП 2 гр.</button>
+            <button type="button" id="btnBucketTov" class="px-2.5 py-1 rounded text-xs font-mono-om font-bold cursor-pointer om-inset">ТОВ (Модель А)</button>
+          </div>
+        </div>
+
+        <button type="button" id="btnLoadStandard" class="btn-field-brass w-full px-4 flex items-center justify-center gap-2 text-sm">
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          Выгрузить всё по норме точки (1-тап)
+        </button>
+
+        <div id="visitItemsList" class="space-y-2"></div>
+
+        <button type="button" id="btnToggleExtraSku" class="btn-field-secondary w-full text-xs flex items-center justify-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span id="extraSkuBtnText">Показать доп. ЗИП и расходники</span>
+        </button>
+      </div>
+
+      <!-- Step 3: Field Checklist & Live Camera -->
+      <div class="om-card p-3.5 space-y-2.5">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-6 h-6 rounded-full font-mono-om text-xs font-bold flex items-center justify-center" style="background: var(--bg-chrome); color: #F1D9A8;">3</span>
+          <h3 class="font-serif-om text-base font-bold">Чек-лист поля и фото-фиксация</h3>
+        </div>
+
+        <div id="fieldChecklistContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+
+        <!-- Live Camera Input -->
+        <div class="p-3 rounded-xl om-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="camera" class="w-5 h-5 shrink-0" style="color: var(--brass);"></i>
+            <div>
+              <div class="text-sm font-semibold">Фото стойки / счётчика</div>
+              <div id="visitPhotoStatus" class="text-xs font-mono-om" style="color: var(--ink-muted);">Камера capture="environment" · не прикреплено</div>
+            </div>
+          </div>
+          <label class="btn-field-secondary px-4 flex items-center justify-center gap-2 text-xs cursor-pointer shrink-0">
+            <i data-lucide="aperture" class="w-4 h-4"></i>
+            Снять фото
+            <input type="file" id="visitPhotoInput" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+
+        <button type="button" id="btnCompleteVisit" class="btn-field-primary w-full text-sm sm:text-base flex items-center justify-center gap-2 mt-2">
+          <i data-lucide="check-circle-2" class="w-5 h-5" style="color: #E8CA8C;"></i>
+          Завершить визит и записать в Ledger v3
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: СКЛАД (LEDGER V3 · 61 SKU · АВТО-ДОК-PASS)         -->
+    <!-- ========================================================= -->
+    <section id="tabSklad" class="hidden space-y-3.5">
+      <!-- Pending Transit Banner -->
+      <div id="transitAlertBanner" class="om-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5" style="border-left: 5px solid var(--ochre); background-color: var(--ochre-soft);">
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="truck" class="w-5 h-5 mt-0.5 shrink-0" style="color: var(--ochre);"></i>
+          <div>
+            <div class="text-xs font-mono-om font-bold uppercase" style="color: var(--ochre);">Зависший транзит · 09_Движение</div>
+            <div id="transitAlertText" class="text-sm font-medium">Зерно Bean&amp;Go 1кг (6 пачек) · в багажнике &gt; 24ч</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnResolveTransit" class="btn-field-primary px-3.5 text-xs min-h-[40px]">Принять на точку</button>
+          <button type="button" id="btnReturnTransit" class="btn-field-secondary px-3 text-xs min-h-[40px]">В офис</button>
+        </div>
+      </div>
+
+      <!-- Search + Filters + Intake Button -->
+      <div class="om-card p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif-om text-xl font-bold">Склад · Снабжение_2</h2>
+            <p class="text-xs" style="color: var(--ink-muted);">61 SKU (34 Сырьё + 27 ЗИП) · FEFO · Влажность RH ≤ 65%</p>
+          </div>
+          <button type="button" id="btnOpenIntakeModal" class="btn-field-brass px-4 text-xs sm:text-sm flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Приход (авто-ДОК)
+          </button>
+        </div>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--ink-muted);"></i>
+          <input type="text" id="skuSearchInput" class="om-input pl-10 text-sm" placeholder="Поиск по названию, коду SKU (RAW-, ZIP-)..." />
+        </div>
+
+        <div id="skuFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- SKU List -->
+      <div id="skuListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ШТАБ (АНАЛИТИКА, SLA, БЕЗОПАСНОСТЬ, TG #2254)      -->
+    <!-- ========================================================= -->
+    <section id="tabShtab" class="hidden space-y-3.5">
+      <!-- Chart: Δ Odometer & Drift -->
+      <div class="om-card p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-serif-om text-lg font-bold">Δ Одометра и расход по точкам (7 дней)</h2>
+            <p class="text-xs" style="color: var(--ink-muted);">Адаптивный антифрод: контроль дрейфа сырья при N ≥ 300 стаканов</p>
+          </div>
+          <span class="font-mono-om text-xs px-2.5 py-1 rounded om-badge-forest">Δ баланса: ОК</span>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="odometerChart"></canvas>
+        </div>
+      </div>
+
+      <!-- NP & Service Compliance Traffic Light -->
+      <div class="om-card p-3.5">
+        <h2 class="font-serif-om text-lg font-bold mb-3">Светофор комплаенса НП и ОТК</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 rounded-lg om-inset flex items-center justify-between">
+            <div>
+              <div class="font-semibold">Додаток 2 / Акт НП</div>
+              <div class="font-mono-om mt-0.5" style="color: var(--ink-muted);">До 1-го / 5-го числа</div>
+            </div>
+            <span class="px-2 py-1 rounded font-mono-om font-bold om-badge-forest">В СРОК</span>
+          </div>
+          <div class="p-3 rounded-lg om-inset flex items-center justify-between">
+            <div>
+              <div class="font-semibold">Жалобы НП (порог 5)</div>
+              <div class="font-mono-om mt-0.5" style="color: var(--ink-muted);">Текущий месяц</div>
+            </div>
+            <span class="px-2 py-1 rounded font-mono-om font-bold om-badge-forest">1 / 5</span>
+          </div>
+          <div class="p-3 rounded-lg om-inset flex items-center justify-between">
+            <div>
+              <div class="font-semibold">SLA ТО (3 дня / 5000 грн)</div>
+              <div class="font-mono-om mt-0.5" style="color: var(--ink-muted);">Ср. реакция: 18ч</div>
+            </div>
+            <span class="px-2 py-1 rounded font-mono-om font-bold om-badge-forest">PASS</span>
+          </div>
+          <div class="p-3 rounded-lg om-inset flex items-center justify-between">
+            <div>
+              <div class="font-semibold">Аудит ОТК (10% / 2 нед)</div>
+              <div class="font-mono-om mt-0.5" style="color: var(--ink-muted);">авто-ДОК-PASS</div>
+            </div>
+            <span class="px-2 py-1 rounded font-mono-om font-bold om-badge-brass">ВЫБОРКА</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Owner Security & Break-Glass Panel -->
+      <div class="om-card p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif-om text-lg font-bold">Контур безопасности и Аварийный режим</h2>
+            <p class="text-xs" style="color: var(--ink-muted);">Управление Break-Glass (24ч TTL) строго внутри Mini App, 0 вебхуков Telegram</p>
+          </div>
+          <span id="breakglassStatusBadge" class="font-mono-om text-xs font-bold px-2.5 py-1 rounded om-badge-slate">ШТАТНЫЙ РЕЖИМ</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="btnToggleBreakglass" class="btn-field-secondary px-3 text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4" style="color: var(--brass);"></i>
+            <span id="breakglassBtnText">Включить Break-Glass (24ч)</span>
+          </button>
+
+          <button type="button" id="btnTestRevoke" class="btn-field-danger px-3 text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            Тест 403 USER_REVOKED Wipe
+          </button>
+
+          <button type="button" id="btnOpenRefundFromShtab" class="btn-field-secondary px-3 text-xs sm:text-sm flex items-center justify-center gap-2">
+            <i data-lucide="file-warning" class="w-4 h-4" style="color: var(--oxblood);"></i>
+            Возврат ФКЧ-2 (0 P2P)
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Telegram #2254 HTML 4.0 Protocol Inspector -->
+      <div class="om-card p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4" style="color: var(--brass);"></i>
+            <h2 class="font-serif-om text-lg font-bold">Инспектор Telegram #2254 (HTML 4.0)</h2>
+          </div>
+          <span class="font-mono-om text-[11px] px-2 py-0.5 rounded om-badge-forest">0 &lt;code&gt; · грн · maskSecrets_</span>
+        </div>
+        <div id="tgPreviewBox" class="p-3.5 rounded-xl om-inset text-sm leading-relaxed whitespace-pre-line font-sans"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Field Navigation Dock (4 Large Thumb Tabs) -->
+  <nav class="om-dock" aria-label="Навигация терминала">
+    <div class="max-w-5xl mx-auto grid grid-cols-4">
+      <button type="button" class="dock-tab active" data-tab="pult">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span>Пульт</span>
+      </button>
+      <button type="button" class="dock-tab" data-tab="visit">
+        <i data-lucide="coffee" class="w-5 h-5"></i>
+        <span>Визит</span>
+      </button>
+      <button type="button" class="dock-tab" data-tab="sklad">
+        <i data-lucide="boxes" class="w-5 h-5"></i>
+        <span>Склад</span>
+      </button>
+      <button type="button" class="dock-tab" data-tab="shtab">
+        <i data-lucide="shield" class="w-5 h-5"></i>
+        <span>Штаб</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: Приход на склад (авто-ДОК-PASS + QUARANTINE) -->
+  <div id="intakeModal" class="modal-backdrop hidden">
+    <div class="om-card-elevated w-full max-w-lg p-4 sm:p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2.5" style="border-color: var(--border-hairline);">
+        <div>
+          <div class="font-mono-om text-[11px] uppercase" style="color: var(--brass);">Ledger v3 · Приход</div>
+          <h3 class="font-serif-om text-xl font-bold">Приёмка (авто-ДОК-PASS)</h3>
+        </div>
+        <button type="button" id="btnCloseIntake" class="w-9 h-9 rounded-lg flex items-center justify-center om-inset cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="intakeSkuSelect">Позиция (SKU)</label>
+          <select id="intakeSkuSelect" class="om-input text-sm"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="intakeQty">Количество (уп/шт)</label>
+            <input type="number" id="intakeQty" class="om-input font-mono-om font-bold" value="12" min="1" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="intakePrice">Цена за ед. (грн)</label>
+            <input type="number" id="intakePrice" class="om-input font-mono-om font-bold" value="620" min="1" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="intakeBucket">Entity_Bucket</label>
+            <select id="intakeBucket" class="om-input text-sm font-mono-om">
+              <option value="FOP">ФОП 2 гр. (Модель А)</option>
+              <option value="TOV">ТОВ ОС+ПДВ (Модель А)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="intakeExpiry">Срок годности (FEFO)</label>
+            <input type="date" id="intakeExpiry" class="om-input font-mono-om text-sm" value="2027-06-30" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg om-inset flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold">Фото накладной (обязательно)</div>
+            <div id="intakePhotoStatus" class="text-[11px] font-mono-om" style="color: var(--ink-muted);">Живая камера · не снято</div>
+          </div>
+          <label class="btn-field-secondary px-3 text-xs flex items-center gap-1.5 cursor-pointer min-h-[40px]">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            Снять
+            <input type="file" id="intakePhotoInput" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+
+        <label class="check-tile text-xs font-semibold">
+          <span>Брак / нет первички → отправить в QUARANTINE (08_ОТК)</span>
+          <input type="checkbox" id="intakeQuarantineCheck" class="w-5 h-5 accent-red-800" />
+        </label>
+
+        <button type="button" id="btnSubmitIntake" class="btn-field-primary w-full text-sm">
+          Провести приход в Снабжение_2
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Инцидент / Возврат ФКЧ-2 (0 P2P) -->
+  <div id="refundModal" class="modal-backdrop hidden">
+    <div class="om-card-elevated w-full max-w-lg p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between border-b pb-2.5" style="border-color: var(--border-hairline);">
+        <div>
+          <div class="font-mono-om text-[11px] uppercase" style="color: var(--oxblood);">Recovery UX 5–15 мин · 0 P2P</div>
+          <h3 class="font-serif-om text-xl font-bold">Возврат гостю (ФКЧ-2 / IBAN)</h3>
+        </div>
+        <button type="button" id="btnCloseRefund" class="w-9 h-9 rounded-lg flex items-center justify-center om-inset cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-2.5 rounded-lg text-xs om-badge-oxblood">
+        Запрещено: P2P-переводы с личной карты и возвраты через терминал MDB. Только официальный refund / IBAN + ФКЧ-2.
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="refundPoint">Точка</label>
+            <select id="refundPoint" class="om-input text-sm font-mono-om">
+              <option value="NP10">NP10 · Saeco 7G</option>
+              <option value="NP77">NP77 · Saeco 7G</option>
+              <option value="POS3">POS3 · Azkoyen V30</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="refundAmount">Сумма (грн)</label>
+            <input type="number" id="refundAmount" class="om-input font-mono-om font-bold" value="55" min="1" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="refundMethod">Канал возврата</label>
+          <select id="refundMethod" class="om-input text-sm">
+            <option value="IBAN + ФКЧ-2">Счёт ФОП (IBAN) + ФКЧ-2</option>
+            <option value="Эквайринг refund + ФКЧ-2">Эквайринг refund + ФКЧ-2</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="refundReason">Причина инцидента</label>
+          <input type="text" id="refundReason" class="om-input text-sm" value="Недолив напитка / сбой стакана" />
+        </div>
+        <button type="button" id="btnSubmitRefund" class="btn-field-primary w-full text-sm">
+          Зафиксировать ФКЧ-2 и отправить в #2254
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. FAIL-CLOSED PROD CONFIG GUARD (0 DEMO_MODE)
+      // =========================================================
+      const CFG = window.BEANGO_CONFIG || {};
+      const API_BASE = typeof CFG.API_BASE === 'string' ? CFG.API_BASE.trim().replace(/\/+$/, '') : '';
+      const MAX_PHOTO_BYTES = Number(CFG.MAX_PHOTO_BYTES || (400 * 1024));
+      const tgApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      const TG_INIT_DATA = tgApp && typeof tgApp.initData === 'string' ? tgApp.initData.trim() : '';
+
+      function showConfigError(reason) {
+        const el = document.getElementById('configErrorOverlay');
+        const txt = document.getElementById('configErrorReason');
+        if (txt && reason) txt.textContent = reason;
+        if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+      }
+
+      const btnCloseCfg = document.getElementById('btnCloseConfigErr');
+      if (btnCloseCfg) {
+        btnCloseCfg.addEventListener('click', () => {
+          if (tgApp && tgApp.close) tgApp.close();
+        });
+      }
+
+      if (!API_BASE || !API_BASE.startsWith('https://')) {
+        showConfigError('CONFIG_ERROR: Некорректный или пустой BEANGO_CONFIG.API_BASE. Запись и чтение заблокированы.');
+        return;
+      }
+      if (!TG_INIT_DATA) {
+        showConfigError('CONFIG_ERROR: Отсутствует Telegram WebApp initData. Откройте Терминал Д1 через бота Bean & Go (DEMO_MODE = 0).');
+        return;
+      }
+
+      if (tgApp) {
+        try { tgApp.ready(); tgApp.expand(); } catch (e) {}
+      }
+
+      // =========================================================
+      // 2. INDEXEDDB FIFO OUTBOX (OFFLINE / AIRPLANE MODE)
+      // =========================================================
+      const IDB_NAME = 'beango_dept01_v2';
+      const IDB_STORE = 'outbox_fifo';
+
+      function openOutboxDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'id', autoIncrement: true });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbEnqueue(record) {
+        const db = await openOutboxDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.add(record);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGetAll() {
+        const db = await openOutboxDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbDelete(id) {
+        const db = await openOutboxDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const req = tx.objectStore(IDB_STORE).delete(id);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function executeEmergencyRevokeWipe() {
+        state.outboxQueue = [];
+        try { localStorage.clear(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+        try {
+          await new Promise((resolve) => {
+            const del = indexedDB.deleteDatabase(IDB_NAME);
+            del.onsuccess = resolve;
+            del.onerror = resolve;
+            del.onblocked = resolve;
+          });
+        } catch (e) {}
+        renderNetworkUI();
+        const ov = document.getElementById('revokedOverlay');
+        if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+      }
+
+      // =========================================================
+      // 3. CANVAS JPEG COMPRESSOR (<= 400 KB)
+      // =========================================================
+      function compressImageToJpeg400KB(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Некорректное изображение'));
+            img.onload = () => {
+              const maxDim = 1600;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const qualities = [0.82, 0.72, 0.62, 0.50, 0.40, 0.30];
+              for (let i = 0; i < qualities.length; i++) {
+                const dataUrl = canvas.toDataURL('image/jpeg', qualities[i]);
+                const b64 = dataUrl.split(',')[1] || '';
+                const bytes = Math.floor((b64.length * 3) / 4);
+                if (bytes <= MAX_PHOTO_BYTES) {
+                  return resolve({ base64_jpeg: b64, bytes, width: w, height: h, quality: qualities[i] });
+                }
+              }
+              reject(new Error('Фото превышает 400 КБ даже после сжатия'));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================
+      // 4. EDGE PROXY TRANSPORT (X-Telegram-Init-Data + 403 WIPE)
+      // =========================================================
+      function genTxUuid(prefix) {
+        const rnd = (crypto && crypto.randomUUID) ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
+        return `${prefix}-${Date.now()}-${rnd}`;
+      }
+
+      async function callEdgeApi(action, payloadObj) {
+        const body = Object.assign({}, payloadObj || {}, {
+          action: action,
+          initData: TG_INIT_DATA
+        });
+        const resp = await fetch(`${API_BASE}/api/${encodeURIComponent(action)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+            'X-Telegram-Init-Data': TG_INIT_DATA
+          },
+          body: JSON.stringify(body)
+        });
+
+        let data = null;
+        try { data = await resp.json(); } catch (e) { data = { ok: false, error_code: 'BAD_RESPONSE' }; }
+
+        if (resp.status === 403 && data && data.error_code === 'USER_REVOKED') {
+          await executeEmergencyRevokeWipe();
+          throw new Error('USER_REVOKED');
+        }
+        if (data && data.error_code === 'USER_REVOKED') {
+          await executeEmergencyRevokeWipe();
+          throw new Error('USER_REVOKED');
+        }
+        if (!resp.ok || !data || !data.ok) {
+          throw new Error((data && data.message) || `HTTP ${resp.status}`);
+        }
+        return data;
+      }
+
+      // =========================================================
+      // 5. STATE (HYDRATED FROM LIVE get_dept01_executive_snapshot)
+      // =========================================================
+      const state = {
+        activeTab: 'pult',
+        tone: 'stone',
+        role: 'operator',
+        isOnline: navigator.onLine !== false,
+        breakglassActive: false,
+        breakglassUntilIso: '',
+        winterDrainConfirmed: false,
+        transitPending: false,
+        selectedPointId: 'NP77',
+        selectedBucket: 'FOP',
+        showExtraSku: false,
+        skuFilter: 'ALL',
+        skuSearch: '',
+        visitTimerSec: 0,
+        visitTimerInterval: null,
+        visitPhotoName: '',
+        visitPhotoBase64: '',
+        visitPhotoBytes: 0,
+        intakePhotoName: '',
+        intakePhotoBase64: '',
+        intakePhotoBytes: 0,
+        outboxQueue: [],
+        snapshot: null,
+        points: [
+          {
+            id: 'NP10',
+            name: 'НП №10 · Центр',
+            machine: 'Saeco Iperautomatica 7G',
+            cups: '180 мл · DW D79',
+            bucket: 'FOP',
+            odometer: 14280,
+            hp: 93,
+            status: 'Норма',
+            hoppers: { bean: 68, milk: 74, choco: 82, water: 64, cups: 71 },
+            standardLoad: { 'RAW-001': 2, 'RAW-002': 2, 'RAW-003': 1, 'RAW-004': 2, 'RAW-005': 2, 'RAW-006': 1 }
+          },
+          {
+            id: 'NP77',
+            name: 'НП №77 · Таирово',
+            machine: 'Saeco Iperautomatica 7G',
+            cups: '180 мл · DW D79',
+            bucket: 'FOP',
+            odometer: 11845,
+            hp: 82,
+            status: 'Догрузка + ДТЭК',
+            hoppers: { bean: 18, milk: 32, choco: 55, water: 22, cups: 38 },
+            standardLoad: { 'RAW-001': 3, 'RAW-002': 2, 'RAW-003': 1, 'RAW-004': 3, 'RAW-005': 3, 'RAW-006': 1 }
+          },
+          {
+            id: 'POS3',
+            name: 'ТЦ Остров · POS3',
+            machine: 'Azkoyen Vitro X1 V30',
+            cups: '250 / 340 XL · DW D80',
+            bucket: 'TOV',
+            odometer: 19610,
+            hp: 91,
+            status: 'Плановый визит',
+            hoppers: { bean: 44, milk: 40, choco: 62, water: 48, cups: 34 },
+            standardLoad: { 'RAW-001': 3, 'RAW-002': 3, 'RAW-003': 2, 'RAW-004': 3, 'RAW-005': 4, 'RAW-006': 2 }
+          }
+        ],
+        visitLoadout: {},
+        checklist: [
+          { id: 'drain', label: 'Дренаж 12л слит и промыт', checked: false },
+          { id: 'ua', label: 'Экран 100% UA · ДБН 120см ОК', checked: true },
+          { id: 'syrups', label: 'Сиропы Maribell 3+1 · RH ≤ 65%', checked: false },
+          { id: 'clean', label: 'Миксеры и лоток чистые', checked: false }
+        ],
+        inventory: [
+          { sku: 'RAW-001', name: 'Зерно Bean & Go 1кг', cat: 'RAW', qty: 34, transit: 0, min: 15, unit: 'кг', price: 620, fefo: '2027-04-15', bucket: 'FOP', status: 'OK', core: true },
+          { sku: 'RAW-002', name: 'Молоко Mokate 1кг', cat: 'RAW', qty: 28, transit: 0, min: 12, unit: 'кг', price: 295, fefo: '2027-03-20', bucket: 'FOP', status: 'OK', core: true },
+          { sku: 'RAW-003', name: 'Шоколад Ristora 1кг', cat: 'RAW', qty: 14, transit: 0, min: 10, unit: 'кг', price: 270, fefo: '2027-05-10', bucket: 'FOP', status: 'OK', core: true },
+          { sku: 'RAW-004', name: 'Вода очищ. 18.9л (TDS OK)', cat: 'RAW', qty: 11, transit: 0, min: 12, unit: 'бут', price: 115, fefo: '2027-01-18', bucket: 'FOP', status: 'LOW', core: true },
+          { sku: 'RAW-005', name: 'Стаканы DW D79/D80 (50шт)', cat: 'RAW', qty: 42, transit: 0, min: 20, unit: 'рук', price: 148, fefo: '2028-01-01', bucket: 'TOV', status: 'OK', core: true },
+          { sku: 'RAW-006', name: 'Сироп Maribell 700мл (3+1)', cat: 'RAW', qty: 19, transit: 0, min: 12, unit: 'бут', price: 185, fefo: '2027-08-01', bucket: 'FOP', status: 'OK', core: true },
+          { sku: 'RAW-007', name: 'Крышки D79/D80 + мешалки', cat: 'RAW', qty: 26, transit: 0, min: 15, unit: 'уп', price: 95, fefo: '2028-06-01', bucket: 'TOV', status: 'OK', core: false },
+          { sku: 'ZIP-001', name: 'ЦУ Saeco 7G 11023330 (Слой А)', cat: 'ZIP', qty: 2, transit: 0, min: 1, unit: 'шт', price: 3872, fefo: '—', bucket: 'FOP', status: 'OK', core: false },
+          { sku: 'ZIP-002', name: 'Помпа Ulka EX5 48W', cat: 'ZIP', qty: 3, transit: 0, min: 2, unit: 'шт', price: 690, fefo: '—', bucket: 'FOP', status: 'OK', core: false },
+          { sku: 'ZIP-003', name: 'Уплотнитель бойлера AZK V30', cat: 'ZIP', qty: 1, transit: 0, min: 2, unit: 'шт', price: 410, fefo: '—', bucket: 'TOV', status: 'LOW', core: false },
+          { sku: 'ZIP-004', name: 'Смазка пищевая OKS 1110', cat: 'ZIP', qty: 4, transit: 0, min: 2, unit: 'тюб', price: 340, fefo: '2028-02-01', bucket: 'FOP', status: 'OK', core: false }
+        ],
+        feed: [],
+        lastTgMessage: 'Подключение к Cloudflare Edge Proxy (Shadow-контур)...'
+      };
+
+      let chartInstance = null;
+
+      function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        const text = document.getElementById('toastText');
+        if (!box || !text) return;
+        text.textContent = msg;
+        box.classList.add('show');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => box.classList.remove('show'), 3600);
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      async function refreshOutboxFromIdb() {
+        try {
+          state.outboxQueue = await idbGetAll();
+        } catch (e) {
+          state.outboxQueue = [];
+        }
+        renderNetworkUI();
+      }
+
+      async function dispatchOrQueue(action, payloadObj, summary) {
+        const txUuid = payloadObj.client_tx_uuid || genTxUuid(action.slice(0, 3).toUpperCase());
+        const fullPayload = Object.assign({}, payloadObj, { client_tx_uuid: txUuid });
+
+        if (!state.isOnline) {
+          await idbEnqueue({ action, payload: fullPayload, summary, time: nowTimeStr(), client_tx_uuid: txUuid });
+          await refreshOutboxFromIdb();
+          showToast(`Офлайн (IndexedDB FIFO): ${summary}`);
+          return { queued: true, client_tx_uuid: txUuid };
+        }
+
+        try {
+          // Если в визите или приходе есть сжатое фото — сначала грузим фото через upload_photo
+          if (fullPayload._photo_base64) {
+            const pRes = await callEdgeApi('upload_photo', {
+              visit_tx_uuid: txUuid,
+              category: fullPayload._photo_category || 'VISIT',
+              base64_jpeg: fullPayload._photo_base64
+            });
+            if (pRes.drive_file_id) {
+              fullPayload.photo_drive_ids = [pRes.drive_file_id];
+              fullPayload.label_photo_id = pRes.drive_file_id;
+              fullPayload.media_pending = false;
+            }
+            delete fullPayload._photo_base64;
+            delete fullPayload._photo_category;
+          }
+          const res = await callEdgeApi(action, fullPayload);
+          state.feed.unshift({
+            time: nowTimeStr(),
+            type: 'OK',
+            text: `${summary} · Shadow #${res.targetRow || 'OK'} (${res.duplicate ? 'идемпотентный повтор' : 'O(1) PASS'})`
+          });
+          renderFeed();
+          return res;
+        } catch (err) {
+          if (String(err.message) === 'USER_REVOKED') throw err;
+          await idbEnqueue({ action, payload: fullPayload, summary, time: nowTimeStr(), client_tx_uuid: txUuid });
+          await refreshOutboxFromIdb();
+          showToast(`Сбой сети — сохранено в IndexedDB FIFO (${err.message})`);
+          return { queued: true, client_tx_uuid: txUuid };
+        }
+      }
+
+      let isSyncingOutbox = false;
+      async function drainOutboxFifo() {
+        if (isSyncingOutbox || !state.isOnline) return;
+        isSyncingOutbox = true;
+        try {
+          const items = await idbGetAll();
+          if (!items.length) return;
+          let sent = 0;
+          for (let i = 0; i < items.length; i++) {
+            const rec = items[i];
+            const payloadCopy = Object.assign({}, rec.payload);
+            if (payloadCopy._photo_base64) {
+              const pRes = await callEdgeApi('upload_photo', {
+                visit_tx_uuid: rec.client_tx_uuid,
+                category: payloadCopy._photo_category || 'VISIT',
+                base64_jpeg: payloadCopy._photo_base64
+              });
+              if (pRes.drive_file_id) {
+                payloadCopy.photo_drive_ids = [pRes.drive_file_id];
+                payloadCopy.label_photo_id = pRes.drive_file_id;
+                payloadCopy.media_pending = false;
+              }
+              delete payloadCopy._photo_base64;
+              delete payloadCopy._photo_category;
+            }
+            const res = await callEdgeApi(rec.action, payloadCopy);
+            await idbDelete(rec.id);
+            sent++;
+            state.feed.unshift({
+              time: nowTimeStr(),
+              type: 'SYNC',
+              text: `FIFO → Shadow #${res.targetRow || 'OK'}: ${rec.summary}`
+            });
+          }
+          await refreshOutboxFromIdb();
+          renderFeed();
+          showToast(`Очередь IndexedDB FIFO очищена: отправлено ${sent} · O(1) PASS`);
+        } catch (err) {
+          if (String(err.message) !== 'USER_REVOKED') {
+            showToast(`Пауза синхронизации FIFO: ${err.message}`);
+          }
+        } finally {
+          isSyncingOutbox = false;
+        }
+      }
+
+      async function hydrateLiveSnapshot(fresh) {
+        try {
+          const res = await callEdgeApi('get_dept01_executive_snapshot', { fresh: Boolean(fresh) });
+          state.snapshot = res.snapshot || null;
+          if (res.user && res.user.role) {
+            state.role = res.user.role;
+            const roleSel = document.getElementById('roleSelect');
+            if (roleSel) roleSel.value = state.role;
+          }
+          if (res.breakglass) {
+            state.breakglassActive = Boolean(res.breakglass.active);
+            state.breakglassUntilIso = res.breakglass.until_iso || '';
+          }
+          if (state.snapshot) {
+            const s = state.snapshot;
+            const elSup = document.getElementById('kpiSupplyHp');
+            const elSupBar = document.getElementById('kpiSupplyBar');
+            const elFleet = document.getElementById('kpiFleetHp');
+            if (elSup && s.hp_supply !== undefined) elSup.textContent = `${s.hp_supply}`;
+            if (elSupBar && s.hp_supply !== undefined) elSupBar.style.width = `${Math.min(100, Math.max(0, Number(s.hp_supply)))}%`;
+            if (elFleet && s.hp_park !== undefined) elFleet.textContent = `${s.hp_park}`;
+            state.transitPending = Array.isArray(s.transit_items) && s.transit_items.length > 0;
+            state.feed.unshift({
+              time: nowTimeStr(),
+              type: 'SYNC',
+              text: `Live Snapshot (${res.mode || 'SHADOW'}): Supply HP ${s.hp_supply}/100 · Парк КМ ${s.hp_park}/100 · K2=${s.k2_ok ? '0 OK' : 'CHECK'}`
+            });
+          }
+          renderFeed();
+          if (state.activeTab === 'shtab') renderShtabTab();
+          if (state.activeTab === 'sklad') renderSkladTab();
+        } catch (err) {
+          if (String(err.message) !== 'USER_REVOKED') {
+            state.feed.unshift({ time: nowTimeStr(), type: 'WARN', text: `Офлайн-старт: ${err.message}` });
+            renderFeed();
+          }
+        }
+      }
+
+      function getSelectedPoint() {
+        return state.points.find(p => p.id === state.selectedPointId) || state.points[0];
+      }
+
+      function initLoadoutForPoint(pt) {
+        state.visitLoadout = {};
+        state.inventory.forEach(item => {
+          state.visitLoadout[item.sku] = 0;
+        });
+        state.selectedBucket = pt.bucket;
+      }
+
+      function startVisitTimer() {
+        if (state.visitTimerInterval) clearInterval(state.visitTimerInterval);
+        state.visitTimerSec = 0;
+        updateTimerUI();
+        state.visitTimerInterval = setInterval(() => {
+          state.visitTimerSec += 1;
+          updateTimerUI();
+        }, 1000);
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById('visitTimerDisplay');
+        const badge = document.getElementById('visitSlaBadge');
+        if (!el || !badge) return;
+        const m = String(Math.floor(state.visitTimerSec / 60)).padStart(2, '0');
+        const s = String(state.visitTimerSec % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+        if (state.visitTimerSec <= 60) {
+          badge.textContent = 'SLA ≤ 60с';
+          badge.className = 'text-xs font-mono-om font-bold px-2.5 py-1.5 rounded-lg om-badge-forest';
+        } else {
+          badge.textContent = 'SLA > 60с';
+          badge.className = 'text-xs font-mono-om font-bold px-2.5 py-1.5 rounded-lg om-badge-ochre';
+        }
+      }
+
+      // =========================================================
+      // RENDERERS
+      // =========================================================
+      function renderNetworkUI() {
+        const dot = document.getElementById('netDot');
+        const label = document.getElementById('netLabel');
+        const badge = document.getElementById('outboxBadge');
+        const syncBtn = document.getElementById('btnSyncOutbox');
+        const syncCnt = document.getElementById('syncCountLabel');
+
+        if (state.isOnline) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = 'ONLINE';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          label.textContent = 'OFFLINE';
+        }
+
+        if (state.outboxQueue.length > 0) {
+          badge.textContent = String(state.outboxQueue.length);
+          badge.classList.remove('hidden');
+          syncBtn.classList.remove('hidden');
+          syncCnt.textContent = String(state.outboxQueue.length);
+        } else {
+          badge.classList.add('hidden');
+          syncBtn.classList.add('hidden');
+        }
+      }
+
+      function renderRouteCards() {
+        const container = document.getElementById('routeCardsContainer');
+        if (!container) return;
+        container.innerHTML = state.points.map(pt => {
+          const lowAlerts = [];
+          if (pt.hoppers.bean <= 25) lowAlerts.push(`Зерно ${pt.hoppers.bean}%`);
+          if (pt.hoppers.water <= 25) lowAlerts.push(`Вода ${pt.hoppers.water}%`);
+          if (pt.hoppers.cups <= 35) lowAlerts.push(`Стаканы ${pt.hoppers.cups}%`);
+          const alertHtml = lowAlerts.length
+            ? `<span class="text-[11px] font-mono-om font-bold px-2 py-0.5 rounded om-badge-oxblood">${lowAlerts.join(' · ')}</span>`
+            : `<span class="text-[11px] font-mono-om font-bold px-2 py-0.5 rounded om-badge-forest">Бункеры ОК</span>`;
+
+          const bars = [
+            { k: 'Зерно', v: pt.hoppers.bean },
+            { k: 'Молоко', v: pt.hoppers.milk },
+            { k: 'Вода', v: pt.hoppers.water },
+            { k: 'Стаканы', v: pt.hoppers.cups }
+          ].map(b => {
+            const col = b.v <= 25 ? 'var(--oxblood)' : (b.v <= 45 ? 'var(--ochre)' : 'var(--forest)');
+            return `
+              <div>
+                <div class="flex justify-between text-[11px] font-mono-om mb-0.5">
+                  <span style="color: var(--ink-muted);">${b.k}</span>
+                  <span class="font-semibold">${b.v}%</span>
+                </div>
+                <div class="hopper-track"><div class="hopper-fill" style="width:${b.v}%; background:${col};"></div></div>
+              </div>`;
+          }).join('');
+
+          return `
+            <div class="om-inset p-3.5 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-mono-om text-xs font-bold" style="color: var(--brass);">${pt.id} · ${pt.bucket === 'FOP' ? 'ФОП' : 'ТОВ'}</div>
+                    <h3 class="font-serif-om text-lg font-bold leading-tight">${pt.name}</h3>
+                    <div class="text-xs mt-0.5" style="color: var(--ink-muted);">${pt.machine} · ${pt.cups}</div>
+                  </div>
+                  <div class="text-right font-mono-om">
+                    <div class="text-xs font-bold">HP ${pt.hp}</div>
+                    <div class="text-[11px]" style="color: var(--ink-muted);">${pt.odometer.toLocaleString('ru-RU')}</div>
+                  </div>
+                </div>
+                <div class="mt-2">${alertHtml}</div>
+                <div class="grid grid-cols-2 gap-2 mt-3">${bars}</div>
+              </div>
+              <button type="button" data-start-point="${pt.id}" class="btn-field-primary w-full text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                <i data-lucide="play" class="w-4 h-4" style="color: #E8CA8C;"></i>
+                Начать визит · ${pt.id}
+              </button>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('[data-start-point]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-start-point');
+            openVisitForPoint(pid);
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderFeed() {
+        const el = document.getElementById('activityFeed');
+        if (!el) return;
+        const queuedHtml = state.outboxQueue.map(q => `
+          <div class="p-2.5 rounded-lg flex items-start justify-between gap-2 text-xs om-badge-ochre">
+            <div>
+              <span class="font-mono-om font-bold">[OUTBOX FIFO · ${q.time}]</span> ${q.summary}
+            </div>
+            <span class="font-mono-om font-bold shrink-0">ЖДЁТ СЕТЬ</span>
+          </div>`).join('');
+
+        const feedHtml = state.feed.map(item => {
+          const badgeClass = item.type === 'WARN' ? 'om-badge-oxblood' : (item.type === 'OK' ? 'om-badge-forest' : 'om-badge-slate');
+          return `
+            <div class="p-2.5 rounded-lg om-inset flex items-start gap-2.5 text-xs sm:text-sm">
+              <span class="font-mono-om text-[11px] font-bold px-2 py-0.5 rounded shrink-0 ${badgeClass}">${item.time}</span>
+              <span class="leading-snug">${item.text}</span>
+            </div>`;
+        }).join('');
+
+        el.innerHTML = queuedHtml + feedHtml;
+      }
+
+      function renderVisitTab() {
+        const pt = getSelectedPoint();
+
+        // Point buttons
+        const pb = document.getElementById('visitPointButtons');
+        pb.innerHTML = state.points.map(p => {
+          const active = p.id === pt.id;
+          return `
+            <button type="button" data-pick-point="${p.id}" class="min-h-[48px] rounded-xl px-2 py-2 font-mono-om text-xs sm:text-sm font-bold border transition cursor-pointer ${active ? '' : 'om-inset'}" style="${active ? 'background: var(--bg-chrome); color: #F4EFE4; border-color: var(--brass);' : ''}">
+              ${p.id}
+              <span class="block text-[10px] font-normal opacity-80">${p.id === 'POS3' ? 'Azkoyen XL' : 'Saeco 7G'}</span>
+            </button>`;
+        }).join('');
+        pb.querySelectorAll('[data-pick-point]').forEach(b => {
+          b.addEventListener('click', () => openVisitForPoint(b.getAttribute('data-pick-point')));
+        });
+
+        // Meta
+        document.getElementById('visitPointMeta').innerHTML = `
+          <div><span class="font-bold">${pt.name}</span> · ${pt.machine} (${pt.cups})</div>
+          <div class="font-mono-om font-bold" style="color: var(--brass);">Норма Bucket: ${pt.bucket === 'FOP' ? 'ФОП 2 гр.' : 'ТОВ (Модель А)'}</div>
+        `;
+
+        // Odometer
+        document.getElementById('prevOdometerLabel').textContent = `Пред: ${pt.odometer.toLocaleString('ru-RU')}`;
+        const odoInput = document.getElementById('odometerInput');
+        if (!odoInput.value || Number(odoInput.value) < pt.odometer) {
+          odoInput.value = String(pt.odometer + 85);
+        }
+        updateOdometerDelta();
+
+        // Bucket buttons
+        const bFop = document.getElementById('btnBucketFop');
+        const bTov = document.getElementById('btnBucketTov');
+        bFop.className = 'px-2.5 py-1 rounded text-xs font-mono-om font-bold cursor-pointer ' + (state.selectedBucket === 'FOP' ? 'om-badge-forest' : 'om-inset');
+        bTov.className = 'px-2.5 py-1 rounded text-xs font-mono-om font-bold cursor-pointer ' + (state.selectedBucket === 'TOV' ? 'om-badge-slate' : 'om-inset');
+
+        // Items list (Tiered UX: core items always visible, extra SKU toggleable)
+        const visibleItems = state.inventory.filter(it => it.status !== 'QUARANTINE' && (state.showExtraSku ? true : it.core));
+        const listEl = document.getElementById('visitItemsList');
+        listEl.innerHTML = visibleItems.map(it => {
+          const val = state.visitLoadout[it.sku] || 0;
+          const activeBorder = val > 0 ? 'border-color: var(--forest); background: var(--forest-soft);' : '';
+          return `
+            <div class="p-2.5 rounded-xl om-inset flex items-center justify-between gap-2" style="${activeBorder}">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">${it.name}</div>
+                <div class="text-[11px] font-mono-om" style="color: var(--ink-muted);">
+                  ${it.sku} · Офис: ${it.qty} ${it.unit} · ${it.bucket === 'FOP' ? 'ФОП' : 'ТОВ'}
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" class="stepper-btn" data-step-sku="${it.sku}" data-step-dir="-1" aria-label="Уменьшить">−</button>
+                <span class="font-mono-om text-base font-bold w-8 text-center">${val}</span>
+                <button type="button" class="stepper-btn" data-step-sku="${it.sku}" data-step-dir="1" aria-label="Увеличить">+</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        listEl.querySelectorAll('[data-step-sku]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sku = btn.getAttribute('data-step-sku');
+            const dir = Number(btn.getAttribute('data-step-dir'));
+            const cur = state.visitLoadout[sku] || 0;
+            state.visitLoadout[sku] = Math.max(0, cur + dir);
+            renderVisitTab();
+          });
+        });
+
+        document.getElementById('extraSkuBtnText').textContent = state.showExtraSku
+          ? 'Скрыть доп. ЗИП и расходники'
+          : 'Показать доп. ЗИП и расходники (27 SKU)';
+
+        // Field Checklist
+        const clEl = document.getElementById('fieldChecklistContainer');
+        clEl.innerHTML = state.checklist.map(c => `
+          <div class="check-tile ${c.checked ? 'checked' : ''}" data-toggle-check="${c.id}">
+            <span class="text-xs sm:text-sm font-semibold">${c.label}</span>
+            <span class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 font-bold text-xs" style="background:${c.checked ? 'var(--forest)' : 'var(--bg-surface-2)'}; color:${c.checked ? '#FFF' : 'var(--ink-muted)'}; border:1px solid var(--border-strong);">
+              ${c.checked ? '✓' : ''}
+            </span>
+          </div>`).join('');
+        clEl.querySelectorAll('[data-toggle-check]').forEach(tile => {
+          tile.addEventListener('click', () => {
+            const cid = tile.getAttribute('data-toggle-check');
+            const item = state.checklist.find(x => x.id === cid);
+            if (item) item.checked = !item.checked;
+            renderVisitTab();
+          });
+        });
+      }
+
+      function updateOdometerDelta() {
+        const pt = getSelectedPoint();
+        const val = Number(document.getElementById('odometerInput').value || 0);
+        const delta = val - pt.odometer;
+        const el = document.getElementById('odometerDeltaInfo');
+        if (!el) return;
+        if (delta < 0) {
+          el.innerHTML = `<span style="color: var(--oxblood); font-weight: 700;">СТОП: Счётчик меньше предыдущего (${delta})</span><span class="om-badge-oxblood px-2 py-0.5 rounded">ОШИБКА</span>`;
+        } else if (delta > 600) {
+          el.innerHTML = `<span style="color: var(--ochre); font-weight: 700;">Δ +${delta} ст. · Проверить Zero-Shift 42–52</span><span class="om-badge-ochre px-2 py-0.5 rounded">ПРОВЕРКА</span>`;
+        } else {
+          el.innerHTML = `<span>Δ Одометра: <b>+${delta} стаканов</b></span><span class="om-badge-forest px-2 py-0.5 rounded">ВАЛИДНО</span>`;
+        }
+      }
+
+      function renderSkladTab() {
+        // Transit banner
+        const tb = document.getElementById('transitAlertBanner');
+        if (tb) tb.classList.toggle('hidden', !state.transitPending);
+
+        // Filter pills
+        const filters = [
+          { id: 'ALL', label: `Все (${state.inventory.length})` },
+          { id: 'RAW', label: 'Сырьё (RAW)' },
+          { id: 'ZIP', label: 'ЗИП (27)' },
+          { id: 'LOW', label: 'Критические' },
+          { id: 'QUARANTINE', label: 'Карантин ОТК' }
+        ];
+        const fp = document.getElementById('skuFilterPills');
+        fp.innerHTML = filters.map(f => {
+          const active = state.skuFilter === f.id;
+          return `
+            <button type="button" data-sku-filter="${f.id}" class="px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer" style="${active ? 'background: var(--bg-chrome); color: #F4EFE4; border-color: var(--brass);' : 'background: var(--bg-elevated); color: var(--ink-primary); border-color: var(--border-strong);'}">
+              ${f.label}
+            </button>`;
+        }).join('');
+        fp.querySelectorAll('[data-sku-filter]').forEach(b => {
+          b.addEventListener('click', () => {
+            state.skuFilter = b.getAttribute('data-sku-filter');
+            renderSkladTab();
+          });
+        });
+
+        // Filtered items
+        const q = state.skuSearch.trim().toLowerCase();
+        const items = state.inventory.filter(it => {
+          if (state.skuFilter === 'RAW' && it.cat !== 'RAW') return false;
+          if (state.skuFilter === 'ZIP' && it.cat !== 'ZIP') return false;
+          if (state.skuFilter === 'LOW' && !(it.qty <= it.min && it.status !== 'QUARANTINE')) return false;
+          if (state.skuFilter === 'QUARANTINE' && it.status !== 'QUARANTINE') return false;
+          if (q && !(it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        const list = document.getElementById('skuListContainer');
+        if (!items.length) {
+          list.innerHTML = `<div class="om-card p-6 text-center text-sm col-span-full" style="color: var(--ink-muted);">Позиции не найдены</div>`;
+          return;
+        }
+
+        list.innerHTML = items.map(it => {
+          let stBadge = `<span class="text-[10px] font-mono-om font-bold px-2 py-0.5 rounded om-badge-forest">НОРМА</span>`;
+          if (it.status === 'QUARANTINE') {
+            stBadge = `<span class="text-[10px] font-mono-om font-bold px-2 py-0.5 rounded om-badge-oxblood">QUARANTINE</span>`;
+          } else if (it.qty <= it.min) {
+            stBadge = `<span class="text-[10px] font-mono-om font-bold px-2 py-0.5 rounded om-badge-ochre">ДОКУПИТЬ</span>`;
+          }
+
+          return `
+            <div class="om-card p-3.5 flex flex-col justify-between gap-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-mono-om text-xs font-bold" style="color: var(--brass);">${it.sku}</span>
+                    <span class="text-[10px] font-mono-om px-1.5 py-0.5 rounded om-inset">${it.bucket === 'FOP' ? 'ФОП' : 'ТОВ'}</span>
+                    ${stBadge}
+                  </div>
+                  <div class="font-semibold text-sm sm:text-base mt-1">${it.name}</div>
+                </div>
+                <div class="text-right font-mono-om shrink-0">
+                  <div class="text-xl font-bold leading-none">${it.qty}</div>
+                  <div class="text-[11px]" style="color: var(--ink-muted);">${it.unit} (мин ${it.min})</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border-hairline); color: var(--ink-muted);">
+                <span class="font-mono-om">${it.price} грн · FEFO: ${it.fefo}</span>
+                <div class="flex items-center gap-1.5">
+                  ${it.transit > 0 ? `<span class="font-mono-om font-bold px-1.5 py-0.5 rounded om-badge-ochre">Транзит: ${it.transit}</span>` : ''}
+                  <button type="button" data-quick-add="${it.sku}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold om-inset cursor-pointer" style="color: var(--ink-primary);">+1 приход</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        list.querySelectorAll('[data-quick-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sku = btn.getAttribute('data-quick-add');
+            const it = state.inventory.find(x => x.sku === sku);
+            if (!it) return;
+            it.qty += 1;
+            if (it.qty > it.min && it.status === 'LOW') it.status = 'OK';
+            showToast(`+1 ${it.unit} · ${it.name} (остаток: ${it.qty})`);
+            renderSkladTab();
+          });
+        });
+      }
+
+      function renderShtabTab() {
+        // Break-Glass badge
+        const bgBadge = document.getElementById('breakglassStatusBadge');
+        const bgBtnText = document.getElementById('breakglassBtnText');
+        if (state.breakglassActive) {
+          bgBadge.textContent = 'BREAK-GLASS АКТИВЕН · TTL 23:59';
+          bgBadge.className = 'font-mono-om text-xs font-bold px-2.5 py-1 rounded om-badge-oxblood';
+          bgBtnText.textContent = 'Отключить Break-Glass';
+        } else {
+          bgBadge.textContent = 'ШТАТНЫЙ РЕЖИМ';
+          bgBadge.className = 'font-mono-om text-xs font-bold px-2.5 py-1 rounded om-badge-slate';
+          bgBtnText.textContent = 'Включить Break-Glass (24ч)';
+        }
+
+        // Telegram preview
+        document.getElementById('tgPreviewBox').innerHTML = state.lastTgMessage;
+
+        // Chart.js
+        renderChart();
+      }
+
+      function renderChart() {
+        const canvas = document.getElementById('odometerChart');
+        if (!canvas || !window.Chart) return;
+        const isDusk = state.tone === 'dusk';
+        const textColor = isDusk ? '#C7C0B2' : '#4E483E';
+        const gridColor = isDusk ? 'rgba(255,255,255,0.08)' : 'rgba(30,28,24,0.1)';
+
+        if (chartInstance) {
+          chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+            datasets: [
+              {
+                label: 'NP10 · Saeco 7G (ст.)',
+                data: [98, 114, 106, 122, 134, 88, 92],
+                backgroundColor: isDusk ? '#529472' : '#1E4A35',
+                borderRadius: 5
+              },
+              {
+                label: 'NP77 · Saeco 7G (ст.)',
+                data: [84, 92, 78, 88, 95, 72, 68],
+                backgroundColor: isDusk ? '#C8A563' : '#A68344',
+                borderRadius: 5
+              },
+              {
+                label: 'POS3 · Azkoyen XL (ст.)',
+                data: [142, 156, 148, 165, 184, 210, 195],
+                backgroundColor: isDusk ? '#6F9FB0' : '#274857',
+                borderRadius: 5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: textColor, boxWidth: 12, font: { size: 11 } }
+              }
+            },
+            scales: {
+              x: { ticks: { color: textColor }, grid: { display: false } },
+              y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      function populateIntakeSelect() {
+        const sel = document.getElementById('intakeSkuSelect');
+        if (!sel) return;
+        sel.innerHTML = state.inventory
+          .filter(x => x.status !== 'QUARANTINE')
+          .map(x => `<option value="${x.sku}">${x.sku} · ${x.name} (${x.price} грн)</option>`)
+          .join('');
+      }
+
+      // =========================================================
+      // NAVIGATION & ACTIONS
+      // =========================================================
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        const map = { pult: 'tabPult', visit: 'tabVisit', sklad: 'tabSklad', shtab: 'tabShtab' };
+        Object.keys(map).forEach(k => {
+          document.getElementById(map[k]).classList.toggle('hidden', k !== tabName);
+        });
+        document.querySelectorAll('.dock-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+        });
+
+        if (tabName === 'pult') { renderRouteCards(); renderFeed(); }
+        if (tabName === 'visit') { renderVisitTab(); }
+        if (tabName === 'sklad') { renderSkladTab(); }
+        if (tabName === 'shtab') { renderShtabTab(); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openVisitForPoint(pointId) {
+        state.selectedPointId = pointId;
+        const pt = getSelectedPoint();
+        initLoadoutForPoint(pt);
+        document.getElementById('odometerInput').value = String(pt.odometer + 85);
+        state.visitPhotoName = '';
+        document.getElementById('visitPhotoStatus').textContent = 'Камера capture="environment" · не прикреплено';
+        startVisitTimer();
+        switchTab('visit');
+      }
+
+      // =========================================================
+      // EVENT LISTENERS
+      // =========================================================
+      document.querySelectorAll('.dock-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Tone Toggle (Stone vs Dusk)
+      document.getElementById('btnToneToggle').addEventListener('click', () => {
+        state.tone = state.tone === 'stone' ? 'dusk' : 'stone';
+        document.documentElement.setAttribute('data-tone', state.tone);
+        const icon = document.getElementById('toneIcon');
+        icon.setAttribute('data-lucide', state.tone === 'stone' ? 'moon' : 'sun');
+        if (window.lucide) lucide.createIcons();
+        if (state.activeTab === 'shtab') renderChart();
+        showToast(state.tone === 'stone' ? 'Тон «Олд Мани · Камень» (полевой)' : 'Тон «Сумерки · Оливковый сланец»');
+      });
+
+      // Role Switcher
+      document.getElementById('roleSelect').addEventListener('change', (e) => {
+        state.role = e.target.value;
+        if (state.role === 'tech') {
+          state.skuFilter = 'ZIP';
+          showToast('Роль: Техник · приоритет ЗИП 27 SKU и ТО');
+        } else if (state.role === 'owner') {
+          showToast('Роль: Руководитель · открыт доступ к Break-Glass и 403 Wipe');
+        } else {
+          state.skuFilter = 'ALL';
+          showToast('Роль: Оператор · быстрый полевой визит 38–58 сек');
+        }
+        if (state.activeTab === 'sklad') renderSkladTab();
+      });
+
+
+      // Network / Offline Toggle (supports real browser online/offline + manual airplane test)
+      window.addEventListener('online', () => {
+        state.isOnline = true;
+        renderNetworkUI();
+        showToast('Сеть восстановлена · запуск синхронизации IndexedDB FIFO...');
+        drainOutboxFifo();
+      });
+      window.addEventListener('offline', () => {
+        state.isOnline = false;
+        renderNetworkUI();
+        showToast('Авиарежим / нет LTE: записи сохраняются в IndexedDB FIFO');
+      });
+
+      document.getElementById('btnNetToggle').addEventListener('click', () => {
+        state.isOnline = !state.isOnline;
+        renderNetworkUI();
+        if (state.isOnline) {
+          showToast('ONLINE · Edge Proxy готов');
+          drainOutboxFifo();
+        } else {
+          showToast('Тест авиарежима: все визиты пишутся в IndexedDB FIFO');
+        }
+      });
+
+      // Sync Outbox Queue
+      document.getElementById('btnSyncOutbox').addEventListener('click', () => {
+        if (!state.isOnline) {
+          showToast('Включите ONLINE для отправки очереди в Edge Proxy');
+          return;
+        }
+        drainOutboxFifo();
+      });
+
+      // Winter DTEK Boiler Drain Confirmation (<= 24h)
+      document.getElementById('btnConfirmDrain').addEventListener('click', async () => {
+        state.winterDrainConfirmed = true;
+        document.getElementById('winterDrainStrip').classList.add('hidden');
+        await dispatchOrQueue('confirm_winter_drain', {
+          point_code: 'NP77',
+          outage_hours: 14.3
+        }, 'NP77 · Зимний слив бойлера ДТЭК подтверждён (≤ 24ч)');
+        showToast('Зимний слив NP77 зафиксирован в Shadow-контуре');
+      });
+
+      // Quick Actions on Pult
+      document.getElementById('qaStartVisit').addEventListener('click', () => openVisitForPoint('NP77'));
+      document.getElementById('qaIntake').addEventListener('click', () => {
+        populateIntakeSelect();
+        document.getElementById('intakeModal').classList.remove('hidden');
+      });
+      document.getElementById('qaZip').addEventListener('click', () => {
+        state.skuFilter = 'ZIP';
+        switchTab('sklad');
+      });
+      document.getElementById('qaRefund').addEventListener('click', () => {
+        document.getElementById('refundModal').classList.remove('hidden');
+      });
+
+      // Visit Odometer Nudges
+      document.getElementById('odometerInput').addEventListener('input', updateOdometerDelta);
+      document.getElementById('btnOdoPlus25').addEventListener('click', () => {
+        const inp = document.getElementById('odometerInput');
+        inp.value = String(Number(inp.value || 0) + 25);
+        updateOdometerDelta();
+      });
+      document.getElementById('btnOdoPlus50').addEventListener('click', () => {
+        const inp = document.getElementById('odometerInput');
+        inp.value = String(Number(inp.value || 0) + 50);
+        updateOdometerDelta();
+      });
+      document.getElementById('btnOdoPlus100').addEventListener('click', () => {
+        const inp = document.getElementById('odometerInput');
+        inp.value = String(Number(inp.value || 0) + 100);
+        updateOdometerDelta();
+      });
+
+      // Entity_Bucket Guard (ФОП 2 гр. / ТОВ Модель А)
+      document.getElementById('btnBucketFop').addEventListener('click', () => {
+        const pt = getSelectedPoint();
+        if (pt.bucket !== 'FOP') {
+          showToast('Entity_Bucket Guard: точка закреплена за ТОВ (Модель А)!');
+          return;
+        }
+        state.selectedBucket = 'FOP';
+        renderVisitTab();
+      });
+      document.getElementById('btnBucketTov').addEventListener('click', () => {
+        const pt = getSelectedPoint();
+        if (pt.bucket !== 'TOV') {
+          showToast('Entity_Bucket Guard: смешивание ФОП/ТОВ запрещено (Модель А)!');
+          return;
+        }
+        state.selectedBucket = 'TOV';
+        renderVisitTab();
+      });
+
+      // 1-Tap Standard Loadout
+      document.getElementById('btnLoadStandard').addEventListener('click', () => {
+        const pt = getSelectedPoint();
+        Object.keys(pt.standardLoad).forEach(sku => { state.visitLoadout[sku] = pt.standardLoad[sku]; });
+        renderVisitTab();
+        showToast(`Заполнена норма догрузки для ${pt.id}`);
+      });
+
+      // Toggle Extra SKU
+      document.getElementById('btnToggleExtraSku').addEventListener('click', () => {
+        state.showExtraSku = !state.showExtraSku;
+        renderVisitTab();
+      });
+
+      // Visit Photo Capture + Canvas JPEG Compression <= 400 KB
+      document.getElementById('visitPhotoInput').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          document.getElementById('visitPhotoStatus').textContent = 'Сжатие JPEG ≤ 400 КБ...';
+          const comp = await compressImageToJpeg400KB(f);
+          state.visitPhotoName = f.name;
+          state.visitPhotoBase64 = comp.base64_jpeg;
+          state.visitPhotoBytes = comp.bytes;
+          const kb = Math.round(comp.bytes / 1024);
+          document.getElementById('visitPhotoStatus').textContent = `Сжато: ${kb} КБ (${comp.width}×${comp.height} · JPEG OK)`;
+          showToast(`Фото стойки сжато до ${kb} КБ (≤ 400 КБ)`);
+        } catch (err) {
+          document.getElementById('visitPhotoStatus').textContent = `Ошибка: ${err.message}`;
+          showToast(err.message);
+        }
+      });
+
+      // Complete Visit → Edge Proxy / IndexedDB FIFO
+      document.getElementById('btnCompleteVisit').addEventListener('click', async () => {
+        const pt = getSelectedPoint();
+        const prevOdo = pt.odometer;
+        const newOdo = Number(document.getElementById('odometerInput').value || 0);
+        const delta = newOdo - prevOdo;
+        if (delta < 0) {
+          showToast('Ошибка: новый одометр меньше предыдущего!');
+          return;
+        }
+
+        const loadedItems = [];
+        const loadedList = [];
+        Object.keys(state.visitLoadout).forEach(sku => {
+          const q = state.visitLoadout[sku];
+          if (q > 0) {
+            const inv = state.inventory.find(x => x.sku === sku);
+            if (inv) {
+              inv.qty = Math.max(0, inv.qty - q);
+              loadedItems.push({ sku, qty: q, unit: inv.unit });
+              loadedList.push(`${inv.name.split(' ')[0]} ${q} ${inv.unit}`);
+            }
+          }
+        });
+
+        pt.odometer = newOdo;
+        pt.hoppers = { bean: 96, milk: 95, choco: 94, water: 98, cups: 95 };
+        pt.hp = Math.min(100, pt.hp + 5);
+
+        const elapsed = state.visitTimerSec || 41;
+        if (state.visitTimerInterval) clearInterval(state.visitTimerInterval);
+        const loadStr = loadedList.length ? loadedList.join(', ') : 'осмотр без догрузки';
+        const summary = `${pt.id} · Визит (${elapsed}с) · Δ +${delta} ст. (${newOdo}) · ${loadStr}`;
+
+        state.lastTgMessage =
+          `<b>Департамент: Склад и Сервис · Визит ${pt.id}</b>\n` +
+          `Оборудование: ${pt.machine}\n` +
+          `Время: ${elapsed} сек · Одометр: ${newOdo} (+${delta} ст.)\n` +
+          `Догрузка: ${loadStr}\n` +
+          `Bucket: ${state.selectedBucket === 'FOP' ? 'ФОП 2 гр.' : 'ТОВ (Модель А)'}`;
+
+        const visitPayload = {
+          point_code: pt.id,
+          visit_type: 'Визит 2-в-1',
+          odometer: newOdo,
+          prev_odometer: prevOdo,
+          elapsed_sec: elapsed,
+          point_entity_bucket: pt.bucket,
+          stock_entity_bucket: state.selectedBucket,
+          items: loadedItems,
+          checklist: state.checklist.filter(c => c.checked).map(c => c.id),
+          media_pending: !state.visitPhotoBase64
+        };
+        if (state.visitPhotoBase64) {
+          visitPayload._photo_base64 = state.visitPhotoBase64;
+          visitPayload._photo_category = 'VISIT';
+        }
+
+        state.visitPhotoName = '';
+        state.visitPhotoBase64 = '';
+        state.visitPhotoBytes = 0;
+
+        await dispatchOrQueue('submit_visit', visitPayload, summary);
+        renderNetworkUI();
+        switchTab('pult');
+      });
+
+      // Sklad Search & Transit
+      document.getElementById('skuSearchInput').addEventListener('input', (e) => {
+        state.skuSearch = e.target.value;
+        renderSkladTab();
+      });
+      document.getElementById('btnResolveTransit').addEventListener('click', () => {
+        state.transitPending = false;
+        renderSkladTab();
+        showToast('Транзит подтверждён');
+      });
+      document.getElementById('btnReturnTransit').addEventListener('click', () => {
+        state.transitPending = false;
+        renderSkladTab();
+        showToast('Возврат транзита отмечен');
+      });
+
+      // Stock Intake Modal (авто-ДОК-PASS + QUARANTINE 08_ОТК)
+      document.getElementById('btnOpenIntakeModal').addEventListener('click', () => {
+        populateIntakeSelect();
+        document.getElementById('intakeModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseIntake').addEventListener('click', () => {
+        document.getElementById('intakeModal').classList.add('hidden');
+      });
+      document.getElementById('intakePhotoInput').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          document.getElementById('intakePhotoStatus').textContent = 'Сжатие JPEG ≤ 400 КБ...';
+          const comp = await compressImageToJpeg400KB(f);
+          state.intakePhotoName = f.name;
+          state.intakePhotoBase64 = comp.base64_jpeg;
+          state.intakePhotoBytes = comp.bytes;
+          const kb = Math.round(comp.bytes / 1024);
+          document.getElementById('intakePhotoStatus').textContent = `Сжато: ${kb} КБ (авто-ДОК-PASS)`;
+        } catch (err) {
+          document.getElementById('intakePhotoStatus').textContent = `Ошибка: ${err.message}`;
+        }
+      });
+
+      document.getElementById('btnSubmitIntake').addEventListener('click', async () => {
+        const sku = document.getElementById('intakeSkuSelect').value;
+        const qty = Math.max(1, Number(document.getElementById('intakeQty').value || 1));
+        const price = Math.max(1, Number(document.getElementById('intakePrice').value || 1));
+        const bucket = document.getElementById('intakeBucket').value;
+        const fefo = document.getElementById('intakeExpiry').value || '';
+        const isQuarantine = document.getElementById('intakeQuarantineCheck').checked;
+        const item = state.inventory.find(x => x.sku === sku);
+        const sum = qty * price;
+
+        const intakePayload = {
+          tx_type: 'IN',
+          sku,
+          qty,
+          price_uah: price,
+          entity_bucket: bucket,
+          expiry_date: fefo,
+          has_defect: isQuarantine,
+          quarantine: isQuarantine,
+          auto_doc_pass: !isQuarantine && Boolean(fefo)
+        };
+        if (state.intakePhotoBase64) {
+          intakePayload._photo_base64 = state.intakePhotoBase64;
+          intakePayload._photo_category = 'INVOICE';
+        }
+        state.intakePhotoName = '';
+        state.intakePhotoBase64 = '';
+        state.intakePhotoBytes = 0;
+
+        const label = isQuarantine
+          ? `QUARANTINE 08_ОТК: ${item ? item.name : sku} (${qty})`
+          : `Приход авто-ДОК-PASS: ${item ? item.name : sku} +${qty} (${sum.toLocaleString('ru-RU')} грн)`;
+
+        document.getElementById('intakeModal').classList.add('hidden');
+        document.getElementById('intakeQuarantineCheck').checked = false;
+
+        await dispatchOrQueue('add_stock_intake', intakePayload, label);
+        renderSkladTab();
+      });
+
+      // Refund Modal (ФКЧ-2 / 0 P2P)
+      document.getElementById('btnOpenRefundFromShtab').addEventListener('click', () => {
+        document.getElementById('refundModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseRefund').addEventListener('click', () => {
+        document.getElementById('refundModal').classList.add('hidden');
+      });
+      document.getElementById('btnSubmitRefund').addEventListener('click', async () => {
+        const pt = document.getElementById('refundPoint').value;
+        const amt = Number(document.getElementById('refundAmount').value || 0);
+        const method = document.getElementById('refundMethod').value;
+        const reason = document.getElementById('refundReason').value || 'Инцидент';
+        if (method.toLowerCase().includes('p2p')) {
+          showToast('Жёсткий запрет 0 P2P: используйте только ФКЧ-2 / IBAN ФОП');
+          return;
+        }
+        document.getElementById('refundModal').classList.add('hidden');
+        await dispatchOrQueue('record_refund_fkch2', {
+          point_code: pt,
+          amount_uah: amt,
+          method,
+          reason
+        }, `ФКЧ-2 (0 P2P) · ${pt}: ${amt} грн (${method})`);
+      });
+
+      // Break-Glass Toggle (24h TTL strictly inside Mini App, owner-only)
+      document.getElementById('btnToggleBreakglass').addEventListener('click', async () => {
+        if (state.role !== 'owner') {
+          showToast('Break-Glass доступен только владельцу (owner)');
+          return;
+        }
+        try {
+          const nextState = !state.breakglassActive;
+          const res = await callEdgeApi('toggle_breakglass', { enable: nextState, mode: '3T_FAMILY_PARTNER' });
+          state.breakglassActive = Boolean(res.breakglass_active);
+          state.breakglassUntilIso = res.until_iso || '';
+          state.feed.unshift({
+            time: nowTimeStr(),
+            type: state.breakglassActive ? 'WARN' : 'OK',
+            text: state.breakglassActive
+              ? `BREAK-GLASS ВКЛЮЧЁН (TTL 24ч до ${state.breakglassUntilIso})`
+              : 'BREAK-GLASS ОТКЛЮЧЁН владельцем'
+          });
+          renderShtabTab();
+          renderFeed();
+          showToast(state.breakglassActive ? 'Break-Glass активирован (24 ч)' : 'Break-Glass отключён');
+        } catch (err) {
+          if (String(err.message) !== 'USER_REVOKED') showToast(`Ошибка Break-Glass: ${err.message}`);
+        }
+      });
+
+      // 403 USER_REVOKED Wipe Test (real server round-trip for owner Gate 3)
+      document.getElementById('btnTestRevoke').addEventListener('click', async () => {
+        try {
+          await callEdgeApi('get_dept01_executive_snapshot', { simulate_revoke: true });
+        } catch (err) {
+          if (String(err.message) === 'USER_REVOKED') return;
+          showToast(`Тест 403 доступен владельцу: ${err.message}`);
+        }
+      });
+
+      document.getElementById('btnRestoreDemo').addEventListener('click', () => {
+        if (tgApp && tgApp.close) tgApp.close();
+      });
+
+      // =========================================================
+      // 6. PROD BOOTSTRAP
+      // =========================================================
+      (async function boot() {
+        await refreshOutboxFromIdb();
+        initLoadoutForPoint(getSelectedPoint());
+        renderRouteCards();
+        populateIntakeSelect();
+        if (window.lucide) lucide.createIcons();
+        await hydrateLiveSnapshot(false);
+        if (state.isOnline && state.outboxQueue.length > 0) {
+          await drainOutboxFifo();
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
